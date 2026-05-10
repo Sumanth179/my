@@ -1,0 +1,431 @@
+AWS EXPERIMENTS STEP-BY-STEP GUIDE
+
+==================================================
+EXP-1: EC2 Access
+==================================================
+
+A) Connect EC2 using PuTTY (.ppk)
+
+1. Create an EC2 instance.
+2. Select/create a key pair in .ppk format.
+3. Copy the EC2 public IP.
+4. Open PuTTY.
+5. Paste IP in Host Name.
+6. Go to:
+   Connection → SSH → Auth → Credentials
+7. Browse and select .ppk file.
+8. Click Open.
+9. Login username:
+   - Amazon Linux: ec2-user
+   - Ubuntu: ubuntu
+10. Test:
+   whoami
+
+--------------------------------------------------
+
+B) Convert .pem to .ppk
+
+1. Open PuTTYGen.
+2. Click Load.
+3. Select .pem file.
+4. Click Save private key.
+5. Save as .ppk.
+6. Use this .ppk in PuTTY.
+
+--------------------------------------------------
+
+C) Connect Windows EC2 using RDP
+
+1. Create Windows EC2.
+2. In Security Group, allow RDP port 3389.
+3. Click Connect.
+4. Select RDP client.
+5. Click Get Password.
+6. Upload .pem file.
+7. Decrypt password.
+8. Open Remote Desktop Connection.
+9. Paste public IP.
+10. Username: Administrator
+11. Password: decrypted password.
+12. Connect.
+
+==================================================
+EXP-2: Volumes and Snapshots
+==================================================
+
+A) Attach Volume
+
+1. Create EC2 instance.
+2. Note its Availability Zone.
+3. Create EBS Volume in same AZ.
+4. Attach volume to EC2.
+5. Device name: /dev/sdf
+6. Connect EC2.
+7. Run:
+   lsblk
+
+--------------------------------------------------
+
+B) Format and Mount Volume
+
+Commands:
+
+sudo su
+lsblk -fs
+fdisk /dev/nvme1n1
+
+Inside fdisk:
+m
+n
+p
+Enter
+Enter
+Enter
+w
+
+Then:
+
+lsblk
+mkfs.xfs /dev/nvme1n1p1
+mkdir /mnt/vish
+mount /dev/nvme1n1p1 /mnt/vish
+df -h
+blkid /dev/nvme1n1p1
+
+Copy UUID.
+
+nano /etc/fstab
+
+Add:
+UUID=<UUID-value> /mnt/vish xfs defaults,nofail 0 0
+
+Then:
+mount -a
+reboot
+
+--------------------------------------------------
+
+C) Move Volume to Another EC2
+
+1. Create another EC2 in same AZ.
+2. Detach volume from old EC2.
+3. Attach volume to new EC2.
+4. Run:
+
+sudo su
+mkdir /mnt/vish
+mount /dev/nvme1n1p1 /mnt/vish
+lsblk -fs
+
+--------------------------------------------------
+
+D) Snapshot
+
+1. Select volume.
+2. Click Actions → Create Snapshot.
+3. Go to Snapshots.
+4. Select snapshot.
+5. Click Copy Snapshot.
+6. Select another region.
+7. Create volume from snapshot.
+8. Attach to EC2.
+
+==================================================
+EXP-3: EFS
+==================================================
+
+1. Create 2 EC2 instances in different AZs.
+2. Allow NFS port 2049 in security group.
+3. Create EFS.
+4. Connect both EC2s.
+5. Run on both:
+
+sudo su
+mkdir efs
+yum install -y amazon-efs-utils
+
+6. Copy mount command from EFS console.
+7. Paste in both EC2 consoles.
+8. Run:
+cd efs
+
+9. On EC2-1:
+nano h.txt
+
+10. Add text and save.
+11. On EC2-2:
+cat h.txt
+
+==================================================
+EXP-4: S3
+==================================================
+
+A) Public Access to Object
+
+1. Create S3 bucket.
+2. Enable ACLs.
+3. Uncheck Block all public access.
+4. Enable versioning.
+5. Upload image.
+6. Open Permissions → ACL.
+7. Give public read access.
+8. Copy object URL.
+9. Open in incognito.
+
+--------------------------------------------------
+
+B) Versioning
+
+1. Enable versioning.
+2. Upload text file.
+3. Modify file and upload again.
+4. Click Show Versions.
+5. Both versions appear.
+
+--------------------------------------------------
+
+C) Cross Region Replication
+
+1. Create source bucket.
+2. Enable versioning.
+3. Create destination bucket in another region.
+4. Enable versioning there too.
+5. Open Management → Replication Rules.
+6. Enable replication.
+7. Upload file in source bucket.
+8. File appears in destination bucket.
+
+--------------------------------------------------
+
+D) Static Website Hosting
+
+1. Upload:
+   index.html
+   error.html
+
+2. Give public read access.
+3. Enable Static Website Hosting.
+4. Enter:
+   Index document: index.html
+   Error document: error.html
+5. Copy endpoint URL.
+6. Open in browser.
+
+==================================================
+EXP-5: VPC
+==================================================
+
+1. Create VPC:
+   CIDR: 10.0.0.0/16
+
+2. Create subnets:
+   Public: 10.0.1.0/24
+   Private: 10.0.2.0/24
+
+3. Create Internet Gateway.
+4. Attach IGW to VPC.
+5. Create Public Route Table.
+6. Add route:
+   0.0.0.0/0 → Internet Gateway
+
+7. Associate public subnet.
+8. Create Private Route Table.
+9. Associate private subnet.
+10. Enable auto-assign public IP.
+11. Create Security Group:
+   SSH
+   HTTP
+   HTTPS
+
+12. Launch EC2 instances.
+
+==================================================
+EXP-7: S3 + DynamoDB + Lambda
+==================================================
+
+1. Create S3 bucket.
+2. Create DynamoDB table with partition key: id
+3. Create Lambda function (Python).
+4. Add S3 trigger.
+5. Paste Lambda code.
+6. Replace table-name with your table name.
+7. Deploy Lambda.
+8. Upload file to S3.
+9. Open DynamoDB → Explore Items.
+10. Uploaded object details appear.
+
+==================================================
+EXP-8: SNS and SQS
+==================================================
+
+Part 1: SNS Email Notification
+
+1. Create SNS topic.
+2. Create email subscription.
+3. Confirm email.
+4. Publish message.
+5. Check inbox.
+
+--------------------------------------------------
+
+Part 2: S3 to SNS
+
+1. Create S3 bucket.
+2. Create SNS topic.
+3. Add SNS access policy.
+4. Create S3 Event Notification.
+5. Upload file.
+6. Check email notification.
+
+--------------------------------------------------
+
+Part 3: SQS
+
+1. Create SQS queue.
+2. Send message.
+3. Poll messages.
+4. Delete if needed.
+
+--------------------------------------------------
+
+Part 4: S3 → SNS → SQS → Lambda
+
+1. Create S3, SNS, and SQS.
+2. Subscribe SQS to SNS.
+3. Add policies.
+4. Create S3 event notification.
+5. Upload file.
+6. Poll messages from SQS.
+7. Create Lambda with SQS trigger.
+8. Deploy.
+9. Upload file again.
+10. Check Lambda logs.
+
+==================================================
+EXP-9: ELB + Auto Scaling
+==================================================
+
+Part 1: EC2 Web Servers
+
+Run on both EC2s:
+
+sudo su
+yum update -y
+yum install httpd -y
+systemctl start httpd
+systemctl enable httpd
+
+Server 1:
+echo "This is Server 1" > /var/www/html/index.html
+
+Server 2:
+echo "This is Server 2" > /var/www/html/index.html
+
+--------------------------------------------------
+
+Part 2: Load Balancer
+
+1. Create Application Load Balancer.
+2. Create Target Group.
+3. Register EC2 instances.
+4. Attach Target Group to LB.
+5. Open LB DNS in browser.
+6. Refresh page to see traffic distribution.
+
+--------------------------------------------------
+
+Part 3: Auto Scaling
+
+1. Create AMI from EC2.
+2. Create Launch Template.
+3. Create Auto Scaling Group.
+4. Attach Load Balancer.
+5. Set:
+   Desired: 2
+   Min: 1
+   Max: 4
+
+6. Create ASG.
+7. Terminate one instance.
+8. ASG automatically launches new instance.
+
+==================================================
+EXP-10: Elastic Beanstalk
+==================================================
+
+1. Create Elastic Beanstalk application.
+2. Create Web Server Environment.
+3. Platform: Tomcat
+4. Upload WAR file.
+5. Configure:
+   Instance: t2.micro
+   Min: 1
+   Max: 2
+
+6. Create environment.
+7. Open generated URL.
+8. Upload new version and deploy.
+
+==================================================
+EXP-11: Amazon Lex
+==================================================
+
+1. Create Lex bot.
+2. Create intent.
+3. Add utterances:
+   I want to book a hotel
+   Book a room
+   Reserve hotel
+
+4. Create slots:
+   age
+   city
+   date
+   nights
+   roomType
+
+5. Add validation for age < 18.
+6. Add custom slot type:
+   single
+   double
+   suite
+
+7. Build and test bot.
+
+==================================================
+EXP-12: IAM User with Permissions
+==================================================
+
+1. Create IAM user.
+2. Attach:
+   AmazonS3FullAccess
+
+3. Create access key.
+4. Run:
+   aws configure
+
+5. Enter:
+   Access Key
+   Secret Key
+   Region
+   Output: json
+
+6. Test:
+   aws s3 ls
+   aws s3 mb s3://bucket-name
+
+==================================================
+EXP-13: IAM Roles
+==================================================
+
+1. Create IAM Role for EC2.
+2. Attach:
+   AmazonS3FullAccess
+
+3. Attach role to EC2.
+4. Connect EC2.
+5. Run:
+   aws s3 ls
+
+6. S3 works.
+7. EC2 describe-instances will not work.
